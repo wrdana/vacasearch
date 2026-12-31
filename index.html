@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מתכנן טיסות מבצעים למשפחה</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:system-ui,Arial;margin:0;background:#f4f6fb;color:#1c2333}
+header{background:#1a3d7c;color:#fff;padding:16px 24px}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px}
+section{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0002}
+h2{margin:0 0 10px;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px;border-bottom:1px solid #e5e8f0;text-align:right}
+input,select{padding:5px;border:1px solid #b9c0d0;border-radius:6px;width:100%;box-sizing:border-box}
+td input[type=number]{min-width:70px}
+button{background:#1a3d7c;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.x{background:#c0392b;padding:3px 8px}
+.best{background:#e6f7ec}.bad{color:#c0392b}.ok{color:#1e8449}.muted{color:#667;font-size:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row label{display:flex;gap:6px;align-items:center}
+.tag{display:inline-block;background:#eef;border-radius:10px;padding:1px 8px;font-size:12px;margin:1px}
+a{color:#1a3d7c}
+</style></head><body>
+<header><h1 style="margin:0;font-size:22px">✈️ מתכנן טיסות מבצעים למשפחה</h1>
+<div class="muted" style="color:#cde">מבוסס על שיטת 6 השלבים של Travel on Point(s). הנתונים נשמרים בדפדפן.</div></header>
+<main>
+<section><h2>1. הגדרות כלליות</h2>
+<div class="row">
+<label>נוסעים <input id="pax" type="number" min="1" value="4" style="width:70px"></label>
+<label>שווי נקודה (סנט) <input id="cpp" type="number" step="0.1" value="1.7" style="width:80px"></label>
+<label><input type="checkbox" id="pool" checked> אפשר לאחד נקודות בין בני המשפחה (העברה/חשבון משפחתי)</label>
+</div>
+<div class="muted">שווי נקודה = כמה אתם מעריכים נקודה גמישה (למשל Chase UR ≈ 1.7¢ לפי הכתבה). משמש להמרת נקודות לדולרים.</div></section>
+
+<section><h2>2. יתרות נקודות של המשפחה</h2>
+<table><thead><tr><th>בעלים</th><th>מטבע נקודות</th><th>יתרה</th><th></th></tr></thead><tbody id="wallets"></tbody></table>
+<button onclick="addW()">+ הוסף יתרה</button></section>
+
+<section><h2>3. שותפי העברה (יחס + בונוס)</h2>
+<table><thead><tr><th>ממטבע</th><th>לתוכנית</th><th>יחס</th><th>בונוס %</th><th></th></tr></thead><tbody id="transfers"></tbody></table>
+<button onclick="addT()">+ הוסף שותף</button>
+<div class="muted">רשימת השותפים מולאה מראש לפי ידע כללי (Chase ו-Amex) ועלולה להיות לא עדכנית; בדקו ב-Partner Transfer Tool של ToP. יחס 1:1 ברוב המקרים (לא בכולם, בדקו). בכתבה: בונוס 25% ל-Flying Blue הוריד 43,000 ל-34,400 נקודות. תוכנית שאין לה העברה: השאירו יחס 1 ומטבע זהה לשם התוכנית (נקודות ישירות).</div></section>
+
+<section><h2>4. אפשרויות טיסה שנמצאו (מחיר לנוסע, כיוון אחד)</h2>
+<table><thead><tr><th>מסלול (מבוסטון BOS)</th><th>חברה</th><th>תוכנית הזמנה</th><th>נקודות</th><th>מס' ($)</th><th>מחיר מזומן חלופי ($)</th><th></th></tr></thead><tbody id="opts"></tbody></table>
+<button onclick="addO()">+ הוסף אפשרות</button>
+<div class="muted">טיפ: הזמינו כל כיוון בנפרד (one-way). "מחיר מזומן חלופי" הוא מחיר כרטיס רגיל, ומשמש לחישוב ערך הנקודות בפועל.</div></section>
+
+<section><h2>5. תוצאות ודירוג</h2><div id="res"></div><div id="cmp" style="margin-top:12px"></div></section>
+
+<section><h2>6. איפה מחפשים זמינות</h2>
+<span class="tag">Virgin Atlantic</span><span class="tag">Flying Blue (Air France/KLM)</span><span class="tag">United</span><span class="tag">Aeroplane / Air Canada</span><span class="tag">Alaska / Atmos</span><span class="tag">American</span><span class="tag">British Airways</span>
+<ul class="muted" style="font-size:13px">
+<li>שלב 1: <a target="_blank" href="https://www.google.com/travel/flights">Google Flights</a> לבדיקה אילו חברות טסות ליעד באותם ימים.</li>
+<li>שלב 2: חפשו בתוכנית שמציגה מקומות Saver של בריתות הטיסה (Star Alliance, Oneworld, SkyTeam).</li>
+<li>Emirates → Skywards · Etihad → Etihad Guest · Qatar → Qatar · Singapore → KrisFlyer.</li>
+<li>גמישות בתאריכים ובשדה המראה (positioning) מגדילה מאוד את הסיכוי.</li></ul></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const mk=(f,list)=>list.map(([p,r,bn])=>({f,p,r:r||1,bn:bn||0}));
+const CH=["Virgin Atlantic","Flying Blue","United","Aeroplan","British Airways","Aer Lingus","Iberia","Singapore KrisFlyer","Emirates Skywards","JetBlue","Southwest"].map(p=>[p]);
+const AM=["Delta","Flying Blue","Virgin Atlantic","Aeroplan","British Airways","Aer Lingus","Iberia","Singapore KrisFlyer","Emirates Skywards","Etihad Guest","ANA","Cathay Pacific","Qantas","JetBlue"].map(p=>[p]);
+const def={pax:4,cpp:1.7,pool:true,
+w:[{o:"אבא",c:"Chase UR",b:100000},{o:"אמא",c:"Amex MR",b:100000}],
+t:[...mk("Chase UR",CH),...mk("Amex MR",AM)],
+x:[{r:"BOS-LHR",a:"Virgin Atlantic",p:"Virgin Atlantic",m:0,t:0,cash:0},{r:"BOS-AMS",a:"KLM",p:"Flying Blue",m:0,t:0,cash:0},{r:"BOS-LIS",a:"TAP",p:"Aeroplan",m:0,t:0,cash:0}]};
+let S=JSON.parse(localStorage.getItem("awardPlannerBOS")||"null")||def;
+const save=()=>{localStorage.setItem("awardPlannerBOS",JSON.stringify(S));calc()};
+const inp=(k,i,f,t="text")=>`<input type="${t}" value="${S[k][i][f]}" onchange="S.${k}[${i}].${f}=${t=="number"?"+this.value":"this.value"};save()">`;
+function render(){
+$("pax").value=S.pax;$("cpp").value=S.cpp;$("pool").checked=S.pool;
+$("wallets").innerHTML=S.w.map((x,i)=>`<tr><td>${inp("w",i,"o")}</td><td>${inp("w",i,"c")}</td><td>${inp("w",i,"b","number")}</td><td><button class=x onclick="S.w.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
+$("transfers").innerHTML=S.t.map((x,i)=>`<tr><td>${inp("t",i,"f")}</td><td>${inp("t",i,"p")}</td><td>${inp("t",i,"r","number")}</td><td>${inp("t",i,"bn","number")}</td><td><button class=x onclick="S.t.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
+$("opts").innerHTML=S.x.map((x,i)=>`<tr><td>${inp("x",i,"r")}</td><td>${inp("x",i,"a")}</td><td>${inp("x",i,"p")}</td><td>${inp("x",i,"m","number")}</td><td>${inp("x",i,"t","number")}</td><td>${inp("x",i,"cash","number")}</td><td><button class=x onclick="S.x.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
+calc()}
+$("pax").onchange=e=>{S.pax=Math.max(1,+e.target.value);save()};
+$("cpp").onchange=e=>{S.cpp=+e.target.value;save()};
+$("pool").onchange=e=>{S.pool=e.target.checked;save()};
+const addW=()=>{S.w.push({o:"",c:"Chase UR",b:0});render();save()};
+const addT=()=>{S.t.push({f:"",p:"",r:1,bn:0});render();save()};
+const addO=()=>{S.x.push({r:"",a:"",p:"",m:0,t:0,cash:0});render();save()};
+const n=v=>Math.round(v).toLocaleString("he-IL");
+function calc(){
+const rows=S.x.map(x=>{
+ const tot=x.m*S.pax,cash=x.t*S.pax;
+ const tr=S.t.filter(t=>t.p==x.p);
+ // options: via transfer from each currency, or direct points in same-named currency
+ let srcs=tr.map(t=>({c:t.f,need:tot/(t.r*(1+t.bn/100)),bn:t.bn}));
+ if(S.w.some(w=>w.c==x.p)&&!srcs.some(s=>s.c==x.p))srcs.push({c:x.p,need:tot,bn:0});
+ if(!srcs.length)srcs=[{c:"(אין מסלול העברה)",need:tot,bn:0}];
+ return srcs.map(s=>{
+  const wal=S.w.filter(w=>w.c==s.c);const sum=wal.reduce((a,w)=>a+w.b,0);
+  const maxOne=Math.max(0,...wal.map(w=>w.b));
+  const covered=S.pool?sum>=s.need:maxOne>=s.need;
+  const cost=s.need*S.cpp/100+cash;
+  return{...x,tot,cash,src:s.c,need:s.need,bn:s.bn,sum,covered,cost,pct:sum?s.need/sum*100:999}})
+}).flat().sort((a,b)=>a.cost-b.cost);
+if(!rows.length){$("res").innerHTML="הוסיפו אפשרויות";$("cmp").innerHTML="";return}
+const bestOk=rows.find(r=>r.covered);
+$("res").innerHTML=`<table><thead><tr><th>#</th><th>מסלול (מבוסטון BOS)</th><th>חברה / תוכנית</th><th>מקור נקודות</th><th>נקודות נדרשות (כולם)</th><th>מזומן (מס')</th><th>עלות אמיתית $</th><th>כיסוי יתרה</th></tr></thead><tbody>`+
+rows.map((r,i)=>`<tr class="${r==bestOk?"best":""}"><td>${i+1}</td><td>${r.r}</td><td>${r.a}<br><span class=muted>${r.p}</span></td><td>${r.src}${r.bn?` <span class=tag>בונוס ${r.bn}%</span>`:""}</td><td>${n(r.need)}</td><td>$${n(r.cash)}</td><td><b>$${n(r.cost)}</b></td><td class="${r.covered?"ok":"bad"}">${r.covered?`✔ מנצל ${n(r.pct)}% מהיתרה${r.pct>80?" ⚠ ידלל כמעט הכול":""}`:`✘ חסרות ${n(r.need-r.sum)}`}</td></tr>`).join("")+
+`</tbody></table><div class=muted>עלות אמיתית = נקודות × שווי נקודה + מס'. שורה ירוקה = האפשרות הזולה ביותר שהיתרה מכסה.</div>`;
+// pairwise trade-off: compare each to the cheapest-in-cash option
+const byCash=[...rows].sort((a,b)=>a.cash-b.cash);const base=byCash[0];
+let h="<b>ניתוח פשרות (כמו בכתבה):</b><ul>";
+rows.filter(r=>r!=base).forEach(r=>{
+ const dc=r.cash-base.cash,dp=base.need-r.need;
+ if(dc>0&&dp>0){const c=dc/dp*100;h+=`<li>${r.r} (${r.p}) חוסך ${n(dp)} נקודות אך עולה $${n(dc)} יותר מזומן ← ${c.toFixed(2)}¢ לנקודה ${c<S.cpp?`<span class=bad>(מתחת לשווי ${S.cpp}¢, לא משתלם)</span>`:`<span class=ok>(מעל השווי, משתלם)</span>`}</li>`}
+});
+h+="</ul>";$("cmp").innerHTML=h;
+}
+render();
+</script></body></html>
