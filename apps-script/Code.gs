@@ -1,15 +1,15 @@
 /**
- * סנכרון דו-צדדי בין הגיליון לעמוד הוובי של vacasearch.
- * התקנה: בגיליון -> תוספים -> Apps Script -> הדביקו את הקובץ -> החליפו את TOKEN בסיסמה ארוכה משלכם
- * -> Deploy -> New deployment -> Web app -> Execute as: Me, Who has access: Anyone -> העתיקו את ה-URL.
+ * Two-way sync between the spreadsheet and the vacasearch web page.
+ * Setup: Extensions > Apps Script > paste this file > replace TOKEN with your own long random string
+ * > Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone > copy the /exec URL.
  */
 const TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_STRING';
-const SH = {bal: 'יתרות', tr: 'העברות', opt: 'אפשרויות', hot: 'מלונות'};
+const SH = {bal: '\u05d9\u05ea\u05e8\u05d5\u05ea', tr: '\u05d4\u05e2\u05d1\u05e8\u05d5\u05ea', opt: '\u05d0\u05e4\u05e9\u05e8\u05d5\u05d9\u05d5\u05ea', hot: '\u05de\u05dc\u05d5\u05e0\u05d5\u05ea'};
 
 const ss_ = () => SpreadsheetApp.getActive();
 const ver_ = () => PropertiesService.getScriptProperties().getProperty('ver') || '0';
 function bump_() { const v = String(Date.now()); PropertiesService.getScriptProperties().setProperty('ver', v); return v; }
-function onEdit() { bump_(); } // עריכה ידנית בגיליון מעדכנת גרסה
+function onEdit() { bump_(); } // a manual edit in the sheet bumps the version
 const out_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const str_ = v => (v === null || v === undefined) ? '' : String(v);
 const num_ = v => (v === '' || v === null || isNaN(+v)) ? 0 : +v;
@@ -52,7 +52,7 @@ function read_() {
 
 function write_(d) {
   const s = ss_(), skipped = [];
-  // יתרות לפי שם מטבע
+  // balances, matched by currency name
   const bs = s.getSheetByName(SH.bal);
   const names = bs.getRange('A2:A10').getValues().map(r => r[0]);
   const given = {};
@@ -66,17 +66,17 @@ function write_(d) {
   });
   bs.getRange('G2').setValue(num_(d.pax) || 1);
   if (num_(d.cpp)) bs.getRange('G3').setValue(num_(d.cpp));
-  // העברות: החלפה מלאה
+  // transfers: full replace
   const ts = s.getSheetByName(SH.tr);
   ts.getRange('A2:D300').clearContent();
   if (d.t.length) ts.getRange(2, 1, d.t.length, 4).setValues(d.t.map(t => [t.f, t.p, num_(t.r), num_(t.bn)]));
-  // אפשרויות (רק עמודות קלט)
+  // options (input columns only)
   const os = s.getSheetByName(SH.opt);
   const pad = (arr, n, w) => { const o = arr.slice(0, n); while (o.length < n) o.push(new Array(w).fill('')); return o; };
   const xs = d.x.slice(0, 20);
   os.getRange('A2:D21').setValues(pad(xs.map(x => [x.r, x.a, x.p, x.src || '']), 20, 4));
   os.getRange('E2:F21').setValues(pad(xs.map(x => [x.m || '', x.t || '']), 20, 2));
-  // מלונות (עמודות קלט A:G)
+  // hotels (input columns A:G)
   const hs = s.getSheetByName(SH.hot);
   hs.getRange('A2:G11').setValues(pad(d.h.slice(0, 10).map(h => [h.n, h.p, h.src, h.ppn || '', h.nights || '', h.rooms || '', h.cash || '']), 10, 7));
   return skipped;

@@ -13,7 +13,7 @@
 העמוד מתחבר לגיליון דרך Google Apps Script (Web App), בלי צורך ב-OAuth או בפרויקט Cloud.
 
 1. בגיליון: **תוספים ← Apps Script**, הדביקו את [`apps-script/Code.gs`](apps-script/Code.gs).
-2. החליפו את `TOKEN` בסיסמה ארוכה ואקראית משלכם (אל תעלו אותה ל-GitHub).
+2. החליפו את `TOKEN` בסיסמה ארוכה ואקראית משלכם ().
 3. **Deploy ← New deployment ← Web app**: Execute as **Me**, Who has access **Anyone**. אשרו הרשאות והעתיקו את כתובת ה-`/exec`.
 4. בעמוד, בסעיף "סנכרון עם Google Sheets": הדביקו כתובת וסיסמה, סמנו "שמירה וסנכרון אוטומטיים" ולחצו "התחבר".
 
