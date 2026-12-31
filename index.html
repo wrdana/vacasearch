@@ -31,6 +31,13 @@ a{color:#1a3d7c}
 <div class="muted">ברירת מחדל למטבע שלא מופיע בטבלה למטה.</div>
 <h2 style="margin-top:14px">שווי נקודה לפי מטבע (סנט)</h2><table><thead><tr><th>מטבע</th><th>סנט לנקודה</th><th>יתרה בדולרים</th><th></th></tr></thead><tbody id="vals"></tbody></table><button onclick="S.v.push({c:'',v:1});render();save()">+ הוסף מטבע</button><div class="muted">Chase UR ≈ 1.7¢ לפי ToP. שאר הערכים הם אומדן שלי, עדכנו לפי מה שאתם מעריכים.</div></section>
 
+<section><h2>סנכרון עם Google Sheets</h2>
+<div class="row"><label>כתובת Web App <input id="syUrl" style="width:340px" placeholder="https://script.google.com/macros/s/.../exec"></label>
+<label>סיסמה <input id="syTok" type="password" style="width:160px"></label>
+<label><input type="checkbox" id="syAuto"> שמירה וסנכרון אוטומטיים</label></div>
+<div class="row" style="margin-top:8px"><button onclick="syConnect()">התחבר</button><button onclick="syPull()">⬇ טען מהגיליון</button><button onclick="syPush(true)">⬆ שמור לגיליון</button><span id="syst" class="muted"></span></div>
+<div class="muted">הוראות התקנה ב-README. הגיליון הוא מקור האמת: טעינה ראשונה מחליפה את הנתונים המקומיים. הכתובת והסיסמה נשמרות רק בדפדפן הזה.</div></section>
+
 <section><h2>2. יתרות נקודות של המשפחה</h2>
 <table><thead><tr><th>בעלים</th><th>מטבע נקודות</th><th>יתרה</th><th></th></tr></thead><tbody id="wallets"></tbody></table>
 <button onclick="addW()">+ הוסף יתרה</button></section>
@@ -70,6 +77,9 @@ const def={pax:4,cpp:1.5,pool:true,v:[{c:"Chase UR",v:1.7},{c:"Amex MR",v:1.5},{
 w:[{o:"אבא",c:"Chase UR",b:100000},{o:"אמא",c:"Amex MR",b:100000}],
 t:[...mk("Chase UR",CH),...mk("Amex MR",AM)],
 x:[{r:"BOS-LHR",a:"Virgin Atlantic",p:"Virgin Atlantic",m:0,t:0,cash:0},{r:"BOS-AMS",a:"KLM",p:"Flying Blue",m:0,t:0,cash:0},{r:"BOS-LIS",a:"TAP",p:"Aeroplan",m:0,t:0,cash:0}]};
+const SY=JSON.parse(localStorage.getItem("vacaSync")||"{}");
+const sySave=()=>localStorage.setItem("vacaSync",JSON.stringify(SY));
+let names=SY.names||["אדם 1","אדם 2"];
 let S=JSON.parse(localStorage.getItem("awardPlannerBOS2")||"null")||def;
 if(!S.v)S.v=def.v;
 const HT=[["Chase UR","World of Hyatt",1],["Chase UR","Marriott Bonvoy",1],["Chase UR","IHG One Rewards",1],["Amex MR","Marriott Bonvoy",1.2],["Amex MR","Hilton Honors",2]];
@@ -77,13 +87,13 @@ if(!S.h){S.h=[{n:"",p:"World of Hyatt",src:"Chase UR",ppn:0,nights:3,rooms:1,cas
 HT.forEach(([f,p,r])=>{if(!S.t.some(t=>t.f==f&&t.p==p))S.t.push({f,p,r,bn:0})});
 [["World of Hyatt",2.0],["Marriott Bonvoy",0.8],["Hilton Honors",0.5],["IHG One Rewards",0.5]].forEach(([c,v])=>{if(!S.v.some(x=>x.c==c))S.v.push({c,v})});
 const val=c=>{const x=S.v.find(v=>v.c==c);return x?x.v:S.cpp};
-const save=()=>{localStorage.setItem("awardPlannerBOS2",JSON.stringify(S));calc()};
+const save=()=>{localStorage.setItem("awardPlannerBOS2",JSON.stringify(S));calc();sched()};
 const inp=(k,i,f,t="text")=>`<input type="${t}" value="${S[k][i][f]}" onchange="S.${k}[${i}].${f}=${t=="number"?"+this.value":"this.value"};save()">`;
 function render(){
 $("pax").value=S.pax;$("cpp").value=S.cpp;$("pool").checked=S.pool;
 $("hotels").innerHTML=S.h.map((x,i)=>`<tr><td>${inp("h",i,"n")}</td><td>${inp("h",i,"p")}</td><td>${inp("h",i,"src")}</td><td>${inp("h",i,"ppn","number")}</td><td>${inp("h",i,"nights","number")}</td><td>${inp("h",i,"rooms","number")}</td><td>${inp("h",i,"cash","number")}</td><td><button class=x onclick="S.h.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("vals").innerHTML=S.v.map((x,i)=>`<tr><td>${inp("v",i,"c")}</td><td>${inp("v",i,"v","number")}</td><td>$${n(S.w.filter(w=>w.c==x.c).reduce((a,w)=>a+w.b,0)*x.v/100)}</td><td><button class=x onclick="S.v.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
-$("wallets").innerHTML=S.w.map((x,i)=>`<tr><td>${inp("w",i,"o")}</td><td>${inp("w",i,"c")}</td><td>${inp("w",i,"b","number")}</td><td><button class=x onclick="S.w.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
+$("wallets").innerHTML=S.w.map((x,i)=>`<tr><td><select onchange="S.w[${i}].o=this.value;save()">${[...new Set([...names,S.w[i].o])].map(nm=>`<option ${nm==S.w[i].o?"selected":""}>${nm}</option>`).join("")}</select></td><td>${inp("w",i,"c")}</td><td>${inp("w",i,"b","number")}</td><td><button class=x onclick="S.w.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("transfers").innerHTML=S.t.map((x,i)=>`<tr><td>${inp("t",i,"f")}</td><td>${inp("t",i,"p")}</td><td>${inp("t",i,"r","number")}</td><td>${inp("t",i,"bn","number")}</td><td><button class=x onclick="S.t.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("opts").innerHTML=S.x.map((x,i)=>`<tr><td>${inp("x",i,"r")}</td><td>${inp("x",i,"a")}</td><td>${inp("x",i,"p")}</td><td>${inp("x",i,"m","number")}</td><td>${inp("x",i,"t","number")}</td><td>${inp("x",i,"cash","number")}</td><td><button class=x onclick="S.x.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 calc()}
@@ -136,4 +146,42 @@ rows.filter(r=>r!=base).forEach(r=>{
 h+="</ul>";$("cmp").innerHTML=h;
 }
 render();
+
+// ---------- סנכרון עם Google Sheets ----------
+let dirty=false,tmr=null,busy=false;
+const setSt=t=>{const e=$("syst");if(e)e.textContent=t};
+const call=async(q,body)=>{const r=body?await fetch(SY.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:SY.token,...body})}):await fetch(SY.url+"?token="+encodeURIComponent(SY.token)+"&"+q);const j=await r.json();if(j.error)throw new Error(j.error=="auth"?"סיסמה שגויה":j.error);return j};
+function payload(){const cur={};
+ S.w.forEach(w=>{const c=cur[w.c]=cur[w.c]||{c:w.c,p1:0,p2:0,v:null};if(w.o==names[1])c.p2+=+w.b||0;else c.p1+=+w.b||0});
+ S.v.forEach(v=>{(cur[v.c]=cur[v.c]||{c:v.c,p1:0,p2:0,v:null}).v=v.v});
+ return{cur:Object.values(cur),pax:S.pax,cpp:S.cpp,t:S.t,x:S.x,h:S.h}}
+function applyRemote(d){
+ names=d.names;SY.names=names;
+ S.w=[];d.cur.forEach(c=>{if(c.p1)S.w.push({o:names[0],c:c.c,b:c.p1});if(c.p2)S.w.push({o:names[1],c:c.c,b:c.p2})});
+ d.cur.forEach(c=>{if(c.v>0){const x=S.v.find(v=>v.c==c.c);if(x)x.v=c.v;else S.v.push({c:c.c,v:c.v})}});
+ S.pax=d.pax;if(d.cpp>0)S.cpp=d.cpp;
+ if(d.t.length)S.t=d.t;
+ S.x=d.x.map((x,i)=>({...x,cash:(S.x[i]&&S.x[i].r==x.r?S.x[i].cash:0)}));
+ S.h=d.h;
+ SY.ver=d.ver;sySave();dirty=false;
+ localStorage.setItem("awardPlannerBOS2",JSON.stringify(S));render();}
+async function syPull(){try{setSt("טוען...");applyRemote(await call("action=read"));setSt("נטען מהגיליון "+new Date().toLocaleTimeString("he-IL"))}catch(e){setSt("שגיאה: "+e.message)}}
+async function syPush(force){
+ if(!SY.url)return setSt("לא מחובר");
+ const bad=S.w.filter(w=>!names.includes(w.o));
+ if(bad.length)return setSt("בעלים לא מוכר ביתרות: "+bad.map(w=>w.o).join(", ")+" (בחרו "+names.join(" / ")+")");
+ if(busy)return;busy=true;
+ try{setSt("שומר...");const r=await call("",{baseVer:force===true?null:SY.ver,data:payload()});
+  if(r.conflict){busy=false;return resolve()}
+  SY.ver=r.ver;sySave();dirty=false;
+  setSt("נשמר לגיליון "+new Date().toLocaleTimeString("he-IL")+(r.skipped&&r.skipped.length?" | לא נשמרו (אין שורה בגיליון): "+r.skipped.join(", "):""));
+ }catch(e){setSt("שגיאה: "+e.message)}busy=false}
+function resolve(){if(confirm("הגיליון השתנה במקביל לשינויים בדף.\nאישור = לטעון את הגיליון (שינויי הדף יאבדו).\nביטול = לדרוס את הגיליון בנתוני הדף."))syPull();else syPush(true)}
+function sched(){if(!SY.url||!SY.auto)return;dirty=true;setSt("ממתין לשמירה...");clearTimeout(tmr);tmr=setTimeout(()=>syPush(),2000)}
+async function poll(){if(!SY.url||busy)return;try{const v=(await call("action=ver")).ver;if(v!==SY.ver){if(!dirty)syPull();else resolve()}}catch(e){setSt("שגיאה: "+e.message)}}
+async function syConnect(){SY.url=$("syUrl").value.trim();SY.token=$("syTok").value;SY.auto=$("syAuto").checked;SY.ver=undefined;sySave();
+ if(!SY.url)return setSt("הזינו כתובת");if(confirm("טעינה ראשונה מהגיליון תחליף את הנתונים המקומיים בדף. להמשיך?"))await syPull()}
+$("syAuto").onchange=e=>{SY.auto=e.target.checked;sySave()};
+$("syUrl").value=SY.url||"";$("syTok").value=SY.token||"";$("syAuto").checked=!!SY.auto;
+setInterval(poll,30000);setTimeout(poll,500);
 </script></body></html>
