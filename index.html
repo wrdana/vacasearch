@@ -25,10 +25,11 @@ a{color:#1a3d7c}
 <section><h2>1. הגדרות כלליות</h2>
 <div class="row">
 <label>נוסעים <input id="pax" type="number" min="1" value="4" style="width:70px"></label>
-<label>שווי נקודה (סנט) <input id="cpp" type="number" step="0.1" value="1.7" style="width:80px"></label>
+<label>שווי ברירת מחדל (סנט) <input id="cpp" type="number" step="0.1" value="1.7" style="width:80px"></label>
 <label><input type="checkbox" id="pool" checked> אפשר לאחד נקודות בין בני המשפחה (העברה/חשבון משפחתי)</label>
 </div>
-<div class="muted">שווי נקודה = כמה אתם מעריכים נקודה גמישה (למשל Chase UR ≈ 1.7¢ לפי הכתבה). משמש להמרת נקודות לדולרים.</div></section>
+<div class="muted">ברירת מחדל למטבע שלא מופיע בטבלה למטה.</div>
+<h2 style="margin-top:14px">שווי נקודה לפי מטבע (סנט)</h2><table><thead><tr><th>מטבע</th><th>סנט לנקודה</th><th>יתרה בדולרים</th><th></th></tr></thead><tbody id="vals"></tbody></table><button onclick="S.v.push({c:'',v:1});render();save()">+ הוסף מטבע</button><div class="muted">Chase UR ≈ 1.7¢ לפי ToP. שאר הערכים הם אומדן שלי, עדכנו לפי מה שאתם מעריכים.</div></section>
 
 <section><h2>2. יתרות נקודות של המשפחה</h2>
 <table><thead><tr><th>בעלים</th><th>מטבע נקודות</th><th>יתרה</th><th></th></tr></thead><tbody id="wallets"></tbody></table>
@@ -59,15 +60,18 @@ const $=id=>document.getElementById(id);
 const mk=(f,list)=>list.map(([p,r,bn])=>({f,p,r:r||1,bn:bn||0}));
 const CH=["Virgin Atlantic","Flying Blue","United","Aeroplan","British Airways","Aer Lingus","Iberia","Singapore KrisFlyer","Emirates Skywards","JetBlue","Southwest"].map(p=>[p]);
 const AM=["Delta","Flying Blue","Virgin Atlantic","Aeroplan","British Airways","Aer Lingus","Iberia","Singapore KrisFlyer","Emirates Skywards","Etihad Guest","ANA","Cathay Pacific","Qantas","JetBlue"].map(p=>[p]);
-const def={pax:4,cpp:1.7,pool:true,
+const def={pax:4,cpp:1.5,pool:true,v:[{c:"Chase UR",v:1.7},{c:"Amex MR",v:1.5},{c:"Delta SkyMiles",v:1.2},{c:"United MileagePlus",v:1.3},{c:"Aeroplan",v:1.5},{c:"Flying Blue",v:1.2},{c:"Virgin Atlantic",v:1.5},{c:"British Airways Avios",v:1.4}],
 w:[{o:"אבא",c:"Chase UR",b:100000},{o:"אמא",c:"Amex MR",b:100000}],
 t:[...mk("Chase UR",CH),...mk("Amex MR",AM)],
 x:[{r:"BOS-LHR",a:"Virgin Atlantic",p:"Virgin Atlantic",m:0,t:0,cash:0},{r:"BOS-AMS",a:"KLM",p:"Flying Blue",m:0,t:0,cash:0},{r:"BOS-LIS",a:"TAP",p:"Aeroplan",m:0,t:0,cash:0}]};
-let S=JSON.parse(localStorage.getItem("awardPlannerBOS")||"null")||def;
-const save=()=>{localStorage.setItem("awardPlannerBOS",JSON.stringify(S));calc()};
+let S=JSON.parse(localStorage.getItem("awardPlannerBOS2")||"null")||def;
+if(!S.v)S.v=def.v;
+const val=c=>{const x=S.v.find(v=>v.c==c);return x?x.v:S.cpp};
+const save=()=>{localStorage.setItem("awardPlannerBOS2",JSON.stringify(S));calc()};
 const inp=(k,i,f,t="text")=>`<input type="${t}" value="${S[k][i][f]}" onchange="S.${k}[${i}].${f}=${t=="number"?"+this.value":"this.value"};save()">`;
 function render(){
 $("pax").value=S.pax;$("cpp").value=S.cpp;$("pool").checked=S.pool;
+$("vals").innerHTML=S.v.map((x,i)=>`<tr><td>${inp("v",i,"c")}</td><td>${inp("v",i,"v","number")}</td><td>$${n(S.w.filter(w=>w.c==x.c).reduce((a,w)=>a+w.b,0)*x.v/100)}</td><td><button class=x onclick="S.v.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("wallets").innerHTML=S.w.map((x,i)=>`<tr><td>${inp("w",i,"o")}</td><td>${inp("w",i,"c")}</td><td>${inp("w",i,"b","number")}</td><td><button class=x onclick="S.w.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("transfers").innerHTML=S.t.map((x,i)=>`<tr><td>${inp("t",i,"f")}</td><td>${inp("t",i,"p")}</td><td>${inp("t",i,"r","number")}</td><td>${inp("t",i,"bn","number")}</td><td><button class=x onclick="S.t.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("opts").innerHTML=S.x.map((x,i)=>`<tr><td>${inp("x",i,"r")}</td><td>${inp("x",i,"a")}</td><td>${inp("x",i,"p")}</td><td>${inp("x",i,"m","number")}</td><td>${inp("x",i,"t","number")}</td><td>${inp("x",i,"cash","number")}</td><td><button class=x onclick="S.x.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
@@ -91,20 +95,20 @@ const rows=S.x.map(x=>{
   const wal=S.w.filter(w=>w.c==s.c);const sum=wal.reduce((a,w)=>a+w.b,0);
   const maxOne=Math.max(0,...wal.map(w=>w.b));
   const covered=S.pool?sum>=s.need:maxOne>=s.need;
-  const cost=s.need*S.cpp/100+cash;
+  const cost=s.need*val(s.c)/100+cash;
   return{...x,tot,cash,src:s.c,need:s.need,bn:s.bn,sum,covered,cost,pct:sum?s.need/sum*100:999}})
 }).flat().sort((a,b)=>a.cost-b.cost);
 if(!rows.length){$("res").innerHTML="הוסיפו אפשרויות";$("cmp").innerHTML="";return}
 const bestOk=rows.find(r=>r.covered);
 $("res").innerHTML=`<table><thead><tr><th>#</th><th>מסלול (מבוסטון BOS)</th><th>חברה / תוכנית</th><th>מקור נקודות</th><th>נקודות נדרשות (כולם)</th><th>מזומן (מס')</th><th>עלות אמיתית $</th><th>כיסוי יתרה</th></tr></thead><tbody>`+
 rows.map((r,i)=>`<tr class="${r==bestOk?"best":""}"><td>${i+1}</td><td>${r.r}</td><td>${r.a}<br><span class=muted>${r.p}</span></td><td>${r.src}${r.bn?` <span class=tag>בונוס ${r.bn}%</span>`:""}</td><td>${n(r.need)}</td><td>$${n(r.cash)}</td><td><b>$${n(r.cost)}</b></td><td class="${r.covered?"ok":"bad"}">${r.covered?`✔ מנצל ${n(r.pct)}% מהיתרה${r.pct>80?" ⚠ ידלל כמעט הכול":""}`:`✘ חסרות ${n(r.need-r.sum)}`}</td></tr>`).join("")+
-`</tbody></table><div class=muted>עלות אמיתית = נקודות × שווי נקודה + מס'. שורה ירוקה = האפשרות הזולה ביותר שהיתרה מכסה.</div>`;
+`</tbody></table><div class=muted>עלות אמיתית = נקודות × שווי המטבע + מס'. שורה ירוקה = האפשרות הזולה ביותר שהיתרה מכסה.</div>`;
 // pairwise trade-off: compare each to the cheapest-in-cash option
 const byCash=[...rows].sort((a,b)=>a.cash-b.cash);const base=byCash[0];
 let h="<b>ניתוח פשרות (כמו בכתבה):</b><ul>";
 rows.filter(r=>r!=base).forEach(r=>{
  const dc=r.cash-base.cash,dp=base.need-r.need;
- if(dc>0&&dp>0){const c=dc/dp*100;h+=`<li>${r.r} (${r.p}) חוסך ${n(dp)} נקודות אך עולה $${n(dc)} יותר מזומן ← ${c.toFixed(2)}¢ לנקודה ${c<S.cpp?`<span class=bad>(מתחת לשווי ${S.cpp}¢, לא משתלם)</span>`:`<span class=ok>(מעל השווי, משתלם)</span>`}</li>`}
+ if(dc>0&&dp>0){const c=dc/dp*100;h+=`<li>${r.r} (${r.p}) חוסך ${n(dp)} נקודות אך עולה $${n(dc)} יותר מזומן ← ${c.toFixed(2)}¢ לנקודה ${c<val(r.src)?`<span class=bad>(מתחת לשווי ${val(r.src)}¢, לא משתלם)</span>`:`<span class=ok>(מעל השווי, משתלם)</span>`}</li>`}
 });
 h+="</ul>";$("cmp").innerHTML=h;
 }
