@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מתכנן טיסות מבצעים למשפחה</title>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מתכנן טיסות ומלונות במבצעים</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 body{font-family:system-ui,Arial;margin:0;background:#f4f6fb;color:#1c2333}
@@ -45,6 +45,12 @@ a{color:#1a3d7c}
 <button onclick="addO()">+ הוסף אפשרות</button>
 <div class="muted">טיפ: הזמינו כל כיוון בנפרד (one-way). "מחיר מזומן חלופי" הוא מחיר כרטיס רגיל, ומשמש לחישוב ערך הנקודות בפועל.</div></section>
 
+<section><h2>4ב. מלונות (העברה מנקודות גמישות)</h2>
+<table><thead><tr><th>מלון</th><th>רשת</th><th>מטבע מקור</th><th>נקודות ללילה</th><th>לילות</th><th>חדרים</th><th>מחיר מזומן ללילה $</th><th></th></tr></thead><tbody id="hotels"></tbody></table>
+<button onclick="S.h.push({n:'',p:'World of Hyatt',src:'Chase UR',ppn:0,nights:3,rooms:1,cash:0});render();save()">+ הוסף מלון</button>
+<div id="hres" style="margin-top:10px"></div>
+<div class="muted">יחסי העברה מוגדרים בטבלת השותפים למעלה (למשל Amex→Hilton 1:2, Amex→Marriott 1:1.2, Chase→Hyatt 1:1). "ערך שהושג" = מזומן שנחסך לכל נקודת מקור. אם הוא מעל שווי המטבע, ההעברה משתלמת.</div></section>
+
 <section><h2>5. תוצאות ודירוג</h2><div id="res"></div><div id="cmp" style="margin-top:12px"></div></section>
 
 <section><h2>6. איפה מחפשים זמינות</h2>
@@ -66,11 +72,16 @@ t:[...mk("Chase UR",CH),...mk("Amex MR",AM)],
 x:[{r:"BOS-LHR",a:"Virgin Atlantic",p:"Virgin Atlantic",m:0,t:0,cash:0},{r:"BOS-AMS",a:"KLM",p:"Flying Blue",m:0,t:0,cash:0},{r:"BOS-LIS",a:"TAP",p:"Aeroplan",m:0,t:0,cash:0}]};
 let S=JSON.parse(localStorage.getItem("awardPlannerBOS2")||"null")||def;
 if(!S.v)S.v=def.v;
+const HT=[["Chase UR","World of Hyatt",1],["Chase UR","Marriott Bonvoy",1],["Chase UR","IHG One Rewards",1],["Amex MR","Marriott Bonvoy",1.2],["Amex MR","Hilton Honors",2]];
+if(!S.h){S.h=[{n:"",p:"World of Hyatt",src:"Chase UR",ppn:0,nights:3,rooms:1,cash:0}];}
+HT.forEach(([f,p,r])=>{if(!S.t.some(t=>t.f==f&&t.p==p))S.t.push({f,p,r,bn:0})});
+[["World of Hyatt",2.0],["Marriott Bonvoy",0.8],["Hilton Honors",0.5],["IHG One Rewards",0.5]].forEach(([c,v])=>{if(!S.v.some(x=>x.c==c))S.v.push({c,v})});
 const val=c=>{const x=S.v.find(v=>v.c==c);return x?x.v:S.cpp};
 const save=()=>{localStorage.setItem("awardPlannerBOS2",JSON.stringify(S));calc()};
 const inp=(k,i,f,t="text")=>`<input type="${t}" value="${S[k][i][f]}" onchange="S.${k}[${i}].${f}=${t=="number"?"+this.value":"this.value"};save()">`;
 function render(){
 $("pax").value=S.pax;$("cpp").value=S.cpp;$("pool").checked=S.pool;
+$("hotels").innerHTML=S.h.map((x,i)=>`<tr><td>${inp("h",i,"n")}</td><td>${inp("h",i,"p")}</td><td>${inp("h",i,"src")}</td><td>${inp("h",i,"ppn","number")}</td><td>${inp("h",i,"nights","number")}</td><td>${inp("h",i,"rooms","number")}</td><td>${inp("h",i,"cash","number")}</td><td><button class=x onclick="S.h.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("vals").innerHTML=S.v.map((x,i)=>`<tr><td>${inp("v",i,"c")}</td><td>${inp("v",i,"v","number")}</td><td>$${n(S.w.filter(w=>w.c==x.c).reduce((a,w)=>a+w.b,0)*x.v/100)}</td><td><button class=x onclick="S.v.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("wallets").innerHTML=S.w.map((x,i)=>`<tr><td>${inp("w",i,"o")}</td><td>${inp("w",i,"c")}</td><td>${inp("w",i,"b","number")}</td><td><button class=x onclick="S.w.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
 $("transfers").innerHTML=S.t.map((x,i)=>`<tr><td>${inp("t",i,"f")}</td><td>${inp("t",i,"p")}</td><td>${inp("t",i,"r","number")}</td><td>${inp("t",i,"bn","number")}</td><td><button class=x onclick="S.t.splice(${i},1);render();save()">✕</button></td></tr>`).join("");
@@ -83,6 +94,17 @@ const addW=()=>{S.w.push({o:"",c:"Chase UR",b:0});render();save()};
 const addT=()=>{S.t.push({f:"",p:"",r:1,bn:0});render();save()};
 const addO=()=>{S.x.push({r:"",a:"",p:"",m:0,t:0,cash:0});render();save()};
 const n=v=>Math.round(v).toLocaleString("he-IL");
+function calcH(){
+ const out=S.h.filter(h=>h.ppn>0).map(h=>{
+  const t=S.t.find(t=>t.f==h.src&&t.p==h.p);
+  const direct=h.src==h.p;
+  const r=t?t.r*(1+t.bn/100):(direct?1:0);
+  const pts=h.ppn*h.nights*h.rooms,need=r?pts/r:0;
+  const bal=S.w.filter(w=>w.c==h.src).reduce((a,w)=>a+w.b,0);
+  const cashv=h.cash*h.nights*h.rooms,real=need&&cashv?cashv/need*100:0,v=val(h.src);
+  return {h,need,bal,cashv,real,v,r}});
+ $("hres").innerHTML=out.length?`<table><thead><tr><th>מלון</th><th>נקודות מקור נדרשות</th><th>שווי מזומן</th><th>ערך שהושג (¢/נקודה)</th><th>שווי המטבע</th><th>החלטה</th><th>כיסוי</th></tr></thead><tbody>`+out.map(o=>`<tr><td>${o.h.n||o.h.p}</td><td>${o.r?n(o.need):"<span class=bad>אין יחס העברה</span>"}</td><td>$${n(o.cashv)}</td><td>${o.real.toFixed(2)}</td><td>${o.v}</td><td class="${o.real>=o.v?"ok":"bad"}">${!o.cashv?"הזינו מחיר מזומן":o.real>=o.v?"✔ משתלם להעביר":"✘ עדיף לשלם מזומן/לשמור נקודות"}</td><td class="${o.bal>=o.need?"ok":"bad"}">${o.bal>=o.need?"✔":"✘ חסרות "+n(o.need-o.bal)}</td></tr>`).join("")+"</tbody></table>":"הוסיפו מלון עם נקודות ללילה";
+}
 function calc(){
 const rows=S.x.map(x=>{
  const tot=x.m*S.pax,cash=x.t*S.pax;
@@ -98,11 +120,12 @@ const rows=S.x.map(x=>{
   const cost=s.need*val(s.c)/100+cash;
   return{...x,tot,cash,src:s.c,need:s.need,bn:s.bn,sum,covered,cost,pct:sum?s.need/sum*100:999}})
 }).flat().sort((a,b)=>a.cost-b.cost);
-if(!rows.length){$("res").innerHTML="הוסיפו אפשרויות";$("cmp").innerHTML="";return}
+if(!rows.length){$("res").innerHTML="הוסיפו אפשרויות";$("cmp").innerHTML="";calcH();return}
 const bestOk=rows.find(r=>r.covered);
 $("res").innerHTML=`<table><thead><tr><th>#</th><th>מסלול (מבוסטון BOS)</th><th>חברה / תוכנית</th><th>מקור נקודות</th><th>נקודות נדרשות (כולם)</th><th>מזומן (מס')</th><th>עלות אמיתית $</th><th>כיסוי יתרה</th></tr></thead><tbody>`+
 rows.map((r,i)=>`<tr class="${r==bestOk?"best":""}"><td>${i+1}</td><td>${r.r}</td><td>${r.a}<br><span class=muted>${r.p}</span></td><td>${r.src}${r.bn?` <span class=tag>בונוס ${r.bn}%</span>`:""}</td><td>${n(r.need)}</td><td>$${n(r.cash)}</td><td><b>$${n(r.cost)}</b></td><td class="${r.covered?"ok":"bad"}">${r.covered?`✔ מנצל ${n(r.pct)}% מהיתרה${r.pct>80?" ⚠ ידלל כמעט הכול":""}`:`✘ חסרות ${n(r.need-r.sum)}`}</td></tr>`).join("")+
 `</tbody></table><div class=muted>עלות אמיתית = נקודות × שווי המטבע + מס'. שורה ירוקה = האפשרות הזולה ביותר שהיתרה מכסה.</div>`;
+calcH();
 // pairwise trade-off: compare each to the cheapest-in-cash option
 const byCash=[...rows].sort((a,b)=>a.cash-b.cash);const base=byCash[0];
 let h="<b>ניתוח פשרות (כמו בכתבה):</b><ul>";
